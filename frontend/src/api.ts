@@ -11,6 +11,7 @@ export interface Evidence {
   id: string
   title: string
   text: string
+  rich_html?: string
   source: 'spec' | 'guide'
   commit: string
   path: string

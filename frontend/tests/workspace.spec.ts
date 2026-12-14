@@ -21,7 +21,7 @@ test('simplified empty state, configuration and dark theme', async ({ page }) =>
 test('streams an answer and opens local evidence without rendering injected HTML', async ({ page }) => {
   const id = '6c5db029-beb2-40e6-8adb-6b3294c11222'
   const evidence = [{ number: 1, id: 'e1', source: 'spec', title: 'Synchronization',
-    text: 'An execution dependency is a dependency between operations.', commit: 'a'.repeat(40),
+    text: 'An execution dependency is a dependency between operations.', rich_html: '<p>An execution dependency is a dependency between operations.</p><ul><li>First <code>operation</code> completes.</li></ul><script>window.evidenceInjected=true</script>', commit: 'a'.repeat(40),
     path: 'chapters/synchronization.adoc', anchor: 'sync', official_url: 'https://docs.vulkan.org/spec/latest/index.html#sync',
     conditions: { version: '1.4', extensions: [] }, continuation: false }]
   const conversation = { id, title: '同步问题', target_version: '1.4', extensions: [], updated_at: new Date().toISOString() }
@@ -49,10 +49,12 @@ test('streams an answer and opens local evidence without rendering injected HTML
   await page.goto('/')
   await page.getByLabel('输入 Vulkan 问题').fill('同步问题')
   await page.getByRole('button', { name: '发送问题' }).click()
-  await expect(page.getByText('完成 · 引用可定位')).toBeVisible()
+  await expect(page.getByText('完成')).toBeVisible()
   await page.getByRole('button', { name: '查看引用 1', exact: true }).click()
   await expect(page.getByText(evidence[0].text, { exact: true })).toBeVisible()
   await expect(page.getByText('a'.repeat(40), { exact: true })).toBeVisible()
   expect(await page.evaluate(() => (window as any).injected)).toBeUndefined()
+  await expect(page.locator('.evidence-text li code')).toHaveText('operation')
+  expect(await page.evaluate(() => (window as any).evidenceInjected)).toBeUndefined()
   await page.screenshot({ path: '/tmp/vulkan-rag-evidence.png', fullPage: true })
 })

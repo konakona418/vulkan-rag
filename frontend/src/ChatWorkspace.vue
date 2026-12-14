@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { NButton, NDrawer, NDrawerContent, NInput, NModal, NSelect, NTag, useMessage } from 'naive-ui'
 import { ArrowUp, BookOpen, Check, Copy, Cpu, ExternalLink, Layers3, LoaderCircle, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Settings2, Square, Trash2 } from 'lucide-vue-next'
 import { api, streamAnswer, type Conversation, type Evidence, type Message, type ServiceStatus } from './api'
-import { renderMarkdown } from './markdown'
+import { renderEvidence, renderMarkdown } from './markdown'
 
 const theme = defineModel<'system' | 'light' | 'dark'>('theme', { required: true })
 const drawerWidth = Math.min(520, window.innerWidth - 20)
@@ -30,14 +30,14 @@ const extensions = ref('')
 const settingsVersion = ref('')
 const settingsExtensions = ref('')
 const current = computed(() => conversations.value.find(c => c.id === selectedId.value))
-const versions = [ { label: '未指定 · 回答标注适用条件', value: '' },
+const versions = [ { label: '未指定', value: '' },
   ...['1.0', '1.1', '1.2', '1.3', '1.4'].map(v => ({ label: `Vulkan ${v}`, value: v })) ]
 const themes = [{ label: '跟随系统', value: 'system' }, { label: '浅色', value: 'light' }, { label: '深色', value: 'dark' }]
 const greetings = ['理解规则，继续开发。', '从一个问题开始。', '厘清细节，继续向前。', '让思路更清晰。', '今天，想弄懂什么？']
 const greeting = ref(greetings[Math.floor(Math.random() * greetings.length)])
 const examples = ['pipeline barrier 中 stage 与 access mask 如何选择？', '什么时候可以安全销毁一个 buffer？', '帮我解释一段 validation 报错']
 const statusLabels: Record<string, string> = {
-  retrieving: '正在检索资料', generating: '正在生成', complete: '完成 · 引用可定位',
+  retrieving: '正在检索资料', generating: '正在生成', complete: '完成',
   citation_failed: '引用校验失败', failed: '生成失败', cancelled: '已停止',
   interrupted: '回答中断', needs_information: '需要补充信息',
 }
@@ -267,7 +267,7 @@ onMounted(async () => {
           <h2 class="evidence-title">{{ selectedEvidence.title }}</h2>
           <p class="evidence-condition">{{ conditionLabel(selectedEvidence) }}</p>
           <details v-if="(selectedEvidence.conditions.extensions as string[] | undefined)?.length" class="evidence-extensions"><summary>查看变体扩展集合</summary><p>{{ (selectedEvidence.conditions.extensions as string[]).join(', ') }}</p></details>
-          <pre class="evidence-text">{{ selectedEvidence.text }}</pre>
+          <div class="evidence-text prose" v-html="renderEvidence(selectedEvidence)"></div>
           <p v-if="selectedEvidence.continuation" class="muted">这是章节的后续片段，请结合关联证据阅读。</p>
           <dl class="evidence-meta"><dt>源文件</dt><dd>{{ selectedEvidence.path }}</dd><dt>章节锚点</dt><dd>{{ selectedEvidence.anchor || '无显式锚点' }}</dd><dt>固定提交</dt><dd>{{ selectedEvidence.commit }}</dd><dt>许可</dt><dd>© The Khronos Group Inc. · CC-BY-4.0</dd></dl>
           <a v-if="/^https:\/\/docs\.vulkan\.org\//.test(selectedEvidence.official_url)" :href="selectedEvidence.official_url" class="official-link" target="_blank" rel="noopener noreferrer">打开官方页面<ExternalLink :size="14" /></a><p class="muted">官网页面可能更新，当前显示的是回答时保存的本地证据。</p>
@@ -278,7 +278,7 @@ onMounted(async () => {
     <NModal v-model:show="settingsOpen" preset="card" title="会话与偏好" class="settings-modal" :style="{ width: '520px', maxWidth: 'calc(100vw - 32px)' }">
       <div class="settings-section"><h3>目标环境</h3><p class="muted">设置后，检索使用匹配的规范变体。修改只影响后续回答。</p><label class="field-label">Vulkan 版本</label><NSelect v-model:value="settingsVersion" :options="versions" /><label class="field-label">已启用扩展</label><NInput v-model:value="settingsExtensions" type="textarea" placeholder="例如 VK_KHR_synchronization2，多个扩展用换行或逗号分隔" :autosize="{ minRows: 2, maxRows: 5 }" /></div>
       <div class="settings-section"><h3>显示</h3><NSelect v-model:value="theme" :options="themes" /></div>
-      <div class="settings-section service-status"><h3>服务与资料 <button class="icon-button" aria-label="刷新配置状态" @click="refreshStatus"><RefreshCw :size="14" /></button></h3><div><Cpu :size="15" /><span>生成模型</span><span>{{ status?.generation.configured ? status.generation.model : '未配置' }}</span></div><div><Cpu :size="15" /><span>向量模型</span><span>{{ status?.embedding.configured ? status.embedding.model : '未配置' }}</span></div><div><BookOpen :size="15" /><span>知识库</span><span>{{ status?.knowledge.ready ? `${status.knowledge.chunk_count} 个证据片段` : '未就绪' }}</span></div><template v-if="status?.knowledge.manifest"><p class="muted">规范 {{ status.knowledge.manifest.sources.spec.slice(0, 12) }} · Guide {{ status.knowledge.manifest.sources.guide.slice(0, 12) }}</p><p class="muted">已导入 {{ status.knowledge.manifest.profiles.length }} 个目标环境变体。</p></template><p class="muted">模型凭据在后端配置，页面仅展示状态。</p></div>
+      <div class="settings-section service-status"><h3>服务与资料 <button class="icon-button" aria-label="刷新配置状态" @click="refreshStatus"><RefreshCw :size="14" /></button></h3><div><Cpu :size="15" /><span>生成模型</span><span>{{ status?.generation.configured ? status.generation.model : '未配置' }}</span></div><div><Cpu :size="15" /><span>向量模型</span><span>{{ status?.embedding.configured ? status.embedding.model : '未配置' }}</span></div><div><BookOpen :size="15" /><span>知识库</span><span>{{ status?.knowledge.ready ? `${status.knowledge.chunk_count} 个证据片段` : '未就绪' }}</span></div><template v-if="status?.knowledge.manifest"><p class="muted">规范 {{ status.knowledge.manifest.sources.spec.slice(0, 12) }} · Guide {{ status.knowledge.manifest.sources.guide.slice(0, 12) }}</p><p class="muted">已导入 {{ status.knowledge.manifest.profiles.length }} 个目标环境变体。</p></template></div>
       <template #footer><div class="modal-footer"><NButton @click="settingsOpen = false">取消</NButton><NButton type="primary" :loading="savingSettings" :disabled="busy" @click="saveSettings">保存设置</NButton></div></template>
     </NModal>
   </div>

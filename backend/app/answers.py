@@ -106,7 +106,9 @@ async def answer_stream(conversation_id: str, assistant_id: str, user_id: str):
             {
                 "environment": details["profile"],
                 "target_unspecified": details["target_unspecified"],
-                "evidence": evidence,
+                "evidence": [
+                    {k: v for k, v in item.items() if k != "rich_html"} for item in evidence
+                ],
             },
             ensure_ascii=False,
         )

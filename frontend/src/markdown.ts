@@ -30,3 +30,14 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
 export function renderMarkdown(text: string): string {
   return DOMPurify.sanitize(md.render(text), { ADD_ATTR: ['target', 'data-citation'], ADD_TAGS: ['button'] })
 }
+
+// Evidence HTML comes from the fixed official snapshot, never from the model.
+export function renderEvidence(evidence: { text: string; rich_html?: string }): string {
+  if (!evidence.rich_html) {
+    return evidence.text.split(/\n\s*\n/).map(part => `<p>${md.utils.escapeHtml(part.replace(/\n/g, ' '))}</p>`).join('')
+  }
+  return DOMPurify.sanitize(evidence.rich_html, {
+    ALLOWED_TAGS: ['p', 'div', 'span', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'pre', 'code', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'em', 'strong', 'b', 'i', 'sup', 'sub', 'br', 'blockquote', 'caption'],
+    ALLOWED_ATTR: ['colspan', 'rowspan', 'scope', 'start'],
+  })
+}

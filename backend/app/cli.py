@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.db import session_factory
 from app.documents import digest, load_prepared
-from app.models import Build, Chunk, EmbeddingCache
+from app.models import Build, Chunk, EmbeddingCache, Message
 from app.providers import Provider, model_identity
 
 cli = typer.Typer(help="Vulkan RAG import tools. A dry run never calls a model API.")
@@ -30,7 +30,7 @@ def ingest(
 ):
     """Inspect a prepared corpus; pass --execute to import it."""
     try:
-        manifest, chunks = load_prepared(prepared, refs)
+        manifest, chunks = load_prepared(prepared, refs, include_rich_text=True)
         config = settings()
         characters = sum(len(c["text"]) for c in chunks)
         # This is deliberately labelled an approximation, not provider billing truth.
@@ -60,6 +60,49 @@ def ingest(
                 err=True,
             )
         raise typer.Exit(1) from None
+
+
+@cli.command()
+def enrich(prepared: Path, refs: Path = Path("../ref")):
+    """Add original HTML to an existing index without any model requests."""
+    manifest, chunks = load_prepared(prepared, refs, include_rich_text=True)
+    asyncio.run(enrich_chunks(manifest, chunks))
+
+
+async def enrich_chunks(manifest, chunks):
+    async with session_factory()() as db:
+        build = await db.scalar(select(Build).where(Build.active.is_(True)))
+        if not build or build.manifest["sources"] != manifest["sources"]:
+            raise ValueError("Active index does not match the prepared sources")
+        saved = list(
+            await db.scalars(
+                select(Chunk).where(Chunk.build_id == build.id).order_by(Chunk.ordinal)
+            )
+        )
+        if len(saved) != len(chunks) or any(
+            row.text != chunk["text"]
+            or row.profile != chunk["profile"]
+            or row.metadata_.get("anchor") != chunk["metadata"].get("anchor")
+            for row, chunk in zip(saved, chunks, strict=True)
+        ):
+            raise ValueError("Evidence differs; no presentation metadata was changed")
+        rich = {}
+        for row, chunk in zip(saved, chunks, strict=True):
+            markup = chunk["metadata"]["rich_html"]
+            row.metadata_ = {**row.metadata_, "rich_html": markup}
+            rich[row.id] = (row.text, markup)
+        for message in await db.scalars(select(Message).where(Message.role == "assistant")):
+            updated = []
+            for evidence in message.evidence:
+                match = rich.get(evidence.get("id"))
+                updated.append(
+                    {**evidence, "rich_html": match[1]}
+                    if match and match[0] == evidence.get("text")
+                    else evidence
+                )
+            message.evidence = updated
+        await db.commit()
+        typer.echo(f"Enriched {len(saved)} evidence units; no model API calls.")
 
 
 async def import_chunks(manifest, chunks, batch_size, max_batches):

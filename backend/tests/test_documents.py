@@ -18,7 +18,11 @@ def test_rendered_structure_preserves_code_table_definition_and_vuid(tmp_path):
         profile="core",
         conditions={"version": "1.3"},
         anchors={"sync": "chapters/synchronization.adoc"},
+        include_rich_text=True,
     )
+    assert "<table>" in chunks[0]["metadata"]["rich_html"]
+    assert "<pre>" in chunks[0]["metadata"]["rich_html"]
+    assert "<dl>" in chunks[0]["metadata"]["rich_html"]
     assert len(chunks) == 1
     chunk = chunks[0]
     assert "vkCmdPipelineBarrier2(cmd, &dep);\n// next line" in chunk["text"]

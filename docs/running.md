@@ -90,6 +90,8 @@ python3 scripts/build_documents.py --version 1.4 --all-extensions
 
 导入默认每批 12 条；`--batch-size` 必须遵守供应商上限（已选阿里云模型文档上限为 20）。`--max-batches` 限制新 embedding 请求批数，不限制从缓存恢复的条数。中断后运行相同命令即可续跑。只有完整索引才会切换为活动索引。
 
+证据面板使用官方渲染文档中的富文本结构，保留列表、表格和代码缩进；前端过滤后显示。已有纯文本索引可在 `backend/` 执行 `uv run vulkan-rag enrich ../data/prepared`，补充当前索引及匹配历史证据的展示数据，不调用模型。该命令核对来源、片段文本和位置，发现不匹配时拒绝更新；检索文本和向量保持不变。容器中可用 `./scripts/compose --profile tools run --rm --no-deps --entrypoint vulkan-rag import enrich /data/prepared --refs /data/ref`；host 模式需添加 `-f deploy/compose.host.yaml`。
+
 `EMBEDDING_PRICE_PER_MILLION_TOKENS` 可填写当前价格，单位按你的账户币种；缺少价格时明确显示无法估价。字符除以 3 只是粗略 token 估计，实际用量与账单可能不同。导入统计是全量上限估计，不会扣除未来可命中的缓存。
 
 ## 本地开发

@@ -186,6 +186,28 @@ async def test_multiple_identifiers_retain_destruction_rule_and_query_intent(dat
     assert "opaque_code" not in providers.inputs[-1][0]
 
 
+async def test_rich_evidence_enrichment_preserves_vectors_and_rejects_mismatch(database, providers):
+    from app.cli import enrich_chunks, import_chunks
+
+    corpus = chunks()
+    await import_chunks(MANIFEST, corpus, 12, 0)
+    calls = providers.calls
+    enriched = [
+        {**c, "metadata": {**c["metadata"], "rich_html": "<p>Original <code>code</code></p>"}}
+        for c in corpus
+    ]
+    await enrich_chunks(MANIFEST, enriched)
+    assert providers.calls == calls
+    async with database() as db:
+        row = await db.scalar(select(Chunk).order_by(Chunk.ordinal))
+        assert "<code>" in row.metadata_["rich_html"]
+        assert row.text == corpus[0]["text"]
+        assert list(row.embedding) == pytest.approx([1, 0.1, 0.1])
+    enriched[0] = {**enriched[0], "text": "different evidence"}
+    with pytest.raises(ValueError, match="Evidence differs"):
+        await enrich_chunks(MANIFEST, enriched)
+
+
 async def test_cancel_and_restart_states(database, providers):
     from app.answers import answer_stream
     from app.cli import import_chunks

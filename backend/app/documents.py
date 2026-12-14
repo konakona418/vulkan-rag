@@ -1,4 +1,5 @@
 import hashlib
+import html as html_escape
 import json
 import re
 import subprocess
@@ -55,6 +56,7 @@ def parse_html(
     conditions: dict,
     anchors: dict,
     source_path="vkspec.adoc",
+    include_rich_text=False,
 ) -> list[dict]:
     html = path.read_text()
     if re.search(r"Unresolved directive|include::[^\s]+\[|\{generated\}", html):
@@ -118,9 +120,19 @@ def parse_html(
         section_key = anchor or title
         section = sections.setdefault(
             section_key,
-            {"title": title, "anchor": anchor, "parts": [], "ids": [], "references": []},
+            {
+                "title": title,
+                "anchor": anchor,
+                "parts": [],
+                "html": [],
+                "ids": [],
+                "references": [],
+            },
         )
         section["parts"].append(raw)
+        # Strip active markup at rendering time too. Only original document
+        # structure is retained here; partial blocks fall back to escaped text.
+        section["html"].append(str(block))
         section["ids"].extend(ids)
         section["references"].extend(
             link["href"][1:]
@@ -132,7 +144,25 @@ def parse_html(
         source_file = next(
             (anchors[x] for x in [section["anchor"], *section["ids"]] if x in anchors), source_path
         )
+        cursor = 0
         for index, part in enumerate(split_block(body)):
+            start = body.index(part, cursor)
+            end = start + len(part)
+            cursor = end
+            rich_parts = []
+            offset = 0
+            if include_rich_text:
+                for raw, markup in zip(section["parts"], section["html"], strict=True):
+                    block_end = offset + len(raw)
+                    left, right = max(start, offset), min(end, block_end)
+                    if left < right:
+                        if left == offset and right == block_end:
+                            rich_parts.append(markup)
+                        else:
+                            fragment = html_escape.escape(raw[left - offset : right - offset])
+                            tag = "pre" if markup.startswith("<pre") else "p"
+                            rich_parts.append(f"<{tag}>{fragment}</{tag}>")
+                    offset = block_end + 2
             anchor = section["anchor"]
             url = (
                 "https://docs.vulkan.org/spec/latest/chapters/"
@@ -156,6 +186,7 @@ def parse_html(
                     "title": section["title"],
                     "text": part,
                     "metadata": {
+                        **({"rich_html": "\n".join(rich_parts)} if include_rich_text else {}),
                         "commit": commit,
                         "path": source_file,
                         "anchor": anchor,
@@ -174,7 +205,7 @@ def parse_html(
     return chunks
 
 
-def load_prepared(prepared: Path, refs: Path):
+def load_prepared(prepared: Path, refs: Path, *, include_rich_text=False):
     manifest = json.loads((prepared / "manifest.json").read_text())
     if manifest.get("format") != 1 or not manifest.get("profiles"):
         raise ValueError("Unsupported or empty prepared manifest")
@@ -223,6 +254,7 @@ def load_prepared(prepared: Path, refs: Path):
                     "reference_only": profile.get("reference_only", False),
                 },
                 anchors=anchors,
+                include_rich_text=include_rich_text,
             )
         )
     guide_root = prepared / manifest["guide_dir"] / "chapters"
@@ -237,6 +269,7 @@ def load_prepared(prepared: Path, refs: Path):
                 conditions={"kind": "guide", "note": "指导性资料，适用条件以正文及规范为准"},
                 anchors={},
                 source_path=original,
+                include_rich_text=include_rich_text,
             )
         )
     if not any(c["source"] == "guide" for c in chunks):
