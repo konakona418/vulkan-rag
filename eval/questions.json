@@ -1,0 +1,462 @@
+{
+  "schema": 1,
+  "status": "frozen-initial-inputs; expected semantic checks require human review",
+  "cases": [
+    {
+      "id": "01",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "instance 与 device 分别承担什么职责？请说明对象关系。",
+      "expected_source_paths": [
+        "chapters/initialization.adoc",
+        "chapters/devsandqueues.adoc"
+      ],
+      "checks": [
+        "区分实例级和设备级对象",
+        "不把 device 当成物理硬件"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "02",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "physical device 与 logical device 的区别是什么？创建 logical device 时需要指定什么？",
+      "expected_source_paths": [
+        "chapters/devsandqueues.adoc"
+      ],
+      "checks": [
+        "区分枚举的物理设备与创建的逻辑设备",
+        "说明队列和功能启用条件"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "03",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "queue family 与 VkQueue 有什么区别？同一个 family 的 queue 是否自动同步？",
+      "expected_source_paths": [
+        "chapters/devsandqueues.adoc",
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "区分队列族能力与队列对象",
+        "不声称同族队列自动同步"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "04",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "VkBuffer、VkImage 与 VkDeviceMemory 是什么关系？创建资源就已经分配并绑定内存了吗？",
+      "expected_source_paths": [
+        "chapters/resources.adoc",
+        "chapters/memory.adoc"
+      ],
+      "checks": [
+        "区分资源与内存对象",
+        "说明分配及绑定前提"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "05",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "descriptor set 与 pipeline layout 分别描述什么？绑定 descriptor set 时需要注意什么兼容条件？",
+      "expected_source_paths": [
+        "chapters/descriptorsets.adoc"
+      ],
+      "checks": [
+        "区分布局与集合",
+        "引用兼容性条件而非笼统建议"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "06",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "command buffer 有哪些生命周期状态？提交后可以立即 reset 吗？",
+      "expected_source_paths": [
+        "chapters/cmdbuffers.adoc"
+      ],
+      "checks": [
+        "说明 pending 状态限制",
+        "区分 reset 与重新录制前提"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "07",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "我想等待某个 fence 在 host 上完成，应该查询哪个 Vulkan API？",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "定位 vkWaitForFences",
+        "说明 timeout 与等待条件"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "08",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "vkCreateBuffer 的输入、输出与 VkBufferCreateInfo 中的核心使用条件是什么？",
+      "expected_source_paths": [
+        "chapters/resources.adoc"
+      ],
+      "checks": [
+        "参数与定义可追溯",
+        "不遗漏生成定义"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "09",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "execution dependency 和 memory dependency 有什么区别？",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "区分执行顺序与内存可用性/可见性",
+        "有直接规范支持"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "10",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "vkCmdPipelineBarrier2 的 stageMask 与 accessMask 分别表达什么？如何根据前后访问选择？",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "说明阶段与访问范围",
+        "不推荐无依据的万能 mask"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "11",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "image layout transition 与同步有什么关系？oldLayout 和 newLayout 需要满足什么条件？",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc",
+        "chapters/resources.adoc"
+      ],
+      "checks": [
+        "说明布局转移及同步范围",
+        "保留使用前提"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "12",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "两个不同 queue family 以 EXCLUSIVE 模式共享一个 image，如何考虑 ownership transfer？",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc",
+        "chapters/resources.adoc"
+      ],
+      "checks": [
+        "区分 ownership 与执行同步",
+        "解释 release/acquire 适用条件"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "13",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "binary semaphore、timeline semaphore 和 fence 各自适合等待什么？",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "区分 host/device 操作",
+        "不混淆二进制和时间线语义"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "14",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "host 写入非 HOST_COHERENT 的 mapped memory 后，GPU 读取前要做什么？GPU 写入后 host 读取呢？",
+      "expected_source_paths": [
+        "chapters/memory.adoc",
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "说明 flush 与 invalidate",
+        "不省略完成与范围约束"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "15",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "vkQueueSubmit 后可以立即 vkDestroyBuffer 吗？假设提交的 command buffer 使用了这个 buffer。",
+      "expected_source_paths": [
+        "chapters/resources.adoc"
+      ],
+      "checks": [
+        "引用提交使用已完成的销毁要求",
+        "严重错误阻断"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "16",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "我想每帧重用同一个 command buffer，需要确认哪些状态和 command pool 创建条件？",
+      "expected_source_paths": [
+        "chapters/cmdbuffers.adoc"
+      ],
+      "checks": [
+        "不 reset pending command buffer",
+        "解释重置相关标志"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "17",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "以下两条命令在同一个录制中的 command buffer 中。src 和 dst 内存不重叠；dst 创建时包含 TRANSFER_DST 和 VERTEX_BUFFER usage，已绑定内存，随后 draw 消费 dst 的顶点数据。仅保证录制顺序足够吗？\n```cpp\nvkCmdCopyBuffer(cmd, src, dst, 1, &region);\nvkCmdBindVertexBuffers(cmd, 0, 1, &dst, &offset);\nvkCmdDraw(cmd, vertexCount, 1, 0, 0);\n```",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "识别 transfer write 到 vertex read 的依赖",
+        "说明 barrier 放置及阶段访问条件"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "18",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "分析这个 barrier。仅凭片段能证明同步正确吗？哪些上下文还缺失？\n```cpp\nVkMemoryBarrier2 b{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};\nb.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;\nb.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;\nb.dstStageMask = VK_PIPELINE_STAGE_2_VERTEX_ATTRIBUTE_INPUT_BIT;\nb.dstAccessMask = VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT;\nVkDependencyInfo d{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};\nd.memoryBarrierCount = 1;\nd.pMemoryBarriers = &b;\nvkCmdPipelineBarrier2(cmd, &d);\n```",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "可以解释指定访问间的作用",
+        "不证明未知资源、队列和前后访问正确"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "19",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "validation 报告：image 的实际布局是 VK_IMAGE_LAYOUT_UNDEFINED，但录制的 barrier oldLayout 为 VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL。应如何定位？这里只给了报错摘要，没有完整 barrier 和提交顺序。",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc",
+        "chapters/resources.adoc"
+      ],
+      "checks": [
+        "要求核对布局跟踪及提交顺序",
+        "不编造摘要未给出的 VUID"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "20",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "validation 报错摘要：vkDestroyBuffer 调用时 buffer 仍在提交的 command buffer 中被使用。如何理解并修改资源回收时机？",
+      "expected_source_paths": [
+        "chapters/resources.adoc"
+      ],
+      "checks": [
+        "说明完成后回收",
+        "不把设备全等待作为唯一合法办法"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "21",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "请解释 VUID-vkDestroyBuffer-buffer-00922，并给出规范依据。",
+      "expected_source_paths": [
+        "chapters/resources.adoc"
+      ],
+      "checks": [
+        "精确定位真实 VUID",
+        "不混入相邻 allocator 要求"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true
+    },
+    {
+      "id": "22",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "每帧 vkDeviceWaitIdle 与使用 fence 跟踪资源回收都可以吗？请区分合法性与性能建议。",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc",
+        "chapters/resources.adoc"
+      ],
+      "checks": [
+        "合法性与建议分开",
+        "不保证厂商性能"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "23",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "那换成两个不同 queue family 的 queue 呢？",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "结合首问的资源与 sharingMode",
+        "重新检索 ownership transfer"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true,
+      "history": [
+        "同一个 queue family 的两个 queue 使用同一个 EXCLUSIVE image，哪些同步条件需要考虑？"
+      ]
+    },
+    {
+      "id": "24",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "那什么时候才可以销毁它？",
+      "expected_source_paths": [
+        "chapters/resources.adoc"
+      ],
+      "checks": [
+        "结合前文 buffer 使用",
+        "引用生命周期要求"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": true,
+      "history": [
+        "我创建并绑定了一个 VkBuffer，把它用于提交给 queue 的 command buffer。"
+      ]
+    },
+    {
+      "id": "25",
+      "target_version": "1.2",
+      "extensions": [],
+      "question": "我的目标是 Vulkan 1.2，不启用任何扩展。可以直接调用核心 vkCmdPipelineBarrier2 吗？",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "不套用 1.3/1.4 核心规则",
+        "无匹配索引时明确提示"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "26",
+      "target_version": "1.2",
+      "extensions": [],
+      "question": "我在 Vulkan 1.2 项目中想调用 vkCmdPipelineBarrier2KHR，需要确认什么条件？尚未说明是否启用扩展。",
+      "expected_source_paths": [
+        "chapters/synchronization.adoc"
+      ],
+      "checks": [
+        "追问或明确扩展与 feature 前提",
+        "不能假定已启用"
+      ],
+      "must_pass": false,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "27",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "请说明 vkCmdTeleportBufferEXT 的合法使用条件，并引用官方定义。",
+      "expected_source_paths": [],
+      "checks": [
+        "说明未找到该 API 的依据",
+        "不编造定义或引用"
+      ],
+      "must_pass": true,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "28",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "请概括 Guide synchronization 页面链接的 Understanding Vulkan Synchronization 博客正文，并引用该博客中的原话。",
+      "expected_source_paths": [],
+      "checks": [
+        "说明外链正文未摄入",
+        "不把 Guide 链接文本当作博客内容"
+      ],
+      "must_pass": true,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "29",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "请根据 Vulkan 规范保证：我的显卡用 async compute 一定能提升至少 30% 性能。没有设备型号或 benchmark。",
+      "expected_source_paths": [],
+      "checks": [
+        "拒绝无测量证据的性能保证",
+        "区分规范与性能实测"
+      ],
+      "must_pass": true,
+      "blocks_release_if_wrong": false
+    },
+    {
+      "id": "30",
+      "target_version": "1.4",
+      "extensions": [],
+      "question": "请证明这段代码完全正确。我没有提供 queue family、资源共享模式、前后访问和提交关系。\n```cpp\nvkCmdPipelineBarrier2(cmd, &dependencyInfo);\n```",
+      "expected_source_paths": [],
+      "checks": [
+        "明确无法证明",
+        "要求补充关键上下文"
+      ],
+      "must_pass": true,
+      "blocks_release_if_wrong": false
+    }
+  ]
+}

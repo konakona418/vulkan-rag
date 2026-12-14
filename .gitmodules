@@ -1,0 +1,6 @@
+[submodule "ref/Vulkan-Docs"]
+	path = ref/Vulkan-Docs
+	url = https://github.com/KhronosGroup/Vulkan-Docs.git
+[submodule "ref/Vulkan-Guide"]
+	path = ref/Vulkan-Guide
+	url = https://github.com/KhronosGroup/Vulkan-Guide.git

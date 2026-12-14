@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$project_root"
+
+if [ ! -f .env ]; then
+    echo '缺少 .env，请参考 .env.example 配置数据库和模型服务。' >&2
+    exit 1
+fi
+
+network_mode=${VULKAN_RAG_NETWORK:-auto}
+case "$network_mode" in
+    auto)
+        if [ -c /dev/net/tun ] && (exec 3<> /dev/net/tun) 2>/dev/null; then
+            network_mode=isolated
+        else
+            network_mode=host
+        fi
+        ;;
+    host|isolated) ;;
+    *) echo 'VULKAN_RAG_NETWORK 必须是 auto、host 或 isolated。' >&2; exit 1 ;;
+esac
+mkdir -p .cache
+if [ -f .cache/runtime-network ] && [ "$(cat .cache/runtime-network)" != "$network_mode" ]; then
+    echo '切换网络模式前请先运行 ./scripts/stop。' >&2
+    exit 1
+fi
+printf '%s\n' "$network_mode" > .cache/runtime-network
+
+if [ "$network_mode" = host ]; then
+    set -- -p vulkan-rag --env-file .env -f deploy/compose.host.yaml
+    ./scripts/compose --podman-build-args='--network host' "$@" build
+    ./scripts/compose "$@" up -d
+    echo '已启动：http://127.0.0.1:8080（host 网络，仅本机访问）'
+else
+    ./scripts/compose -p vulkan-rag --env-file .env -f compose.yaml up --build -d
+    echo '已启动。入口端口见 .env 的 APP_PORT，默认 http://127.0.0.1:8080'
+fi

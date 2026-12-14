@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+node_modules/
+dist/
+data/
+!data/.gitkeep
+.cache/
+.aws/
+.agents/
+.codex/
+playwright-report/
+test-results/

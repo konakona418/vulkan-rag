@@ -1,0 +1,95 @@
+# Local fallback for hosts without rootless container networking.
+# All listeners bind to 127.0.0.1; the normal compose.yaml uses an isolated network.
+name: vulkan-rag
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Containerfile
+    command:
+    - sh
+    - -c
+    - alembic upgrade head && exec uvicorn app.main:app --host 127.0.0.1 --port 18002
+      --no-access-log
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://vulkan:${POSTGRES_PASSWORD}@127.0.0.1:55434/vulkan
+    healthcheck:
+      interval: 10s
+      retries: 10
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:18002/api/health')
+      timeout: 5s
+    image: localhost/vulkan-rag-backend:dev
+    network_mode: host
+    restart: unless-stopped
+  db:
+    command:
+    - postgres
+    - -p
+    - '55434'
+    - -c
+    - listen_addresses=127.0.0.1
+    environment:
+      POSTGRES_DB: vulkan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: vulkan
+    healthcheck:
+      interval: 5s
+      retries: 20
+      test:
+      - CMD
+      - pg_isready
+      - -p
+      - '55434'
+      - -U
+      - vulkan
+      - -d
+      - vulkan
+      timeout: 3s
+    image: docker.io/pgvector/pgvector:pg17
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+    - postgres-data:/var/lib/postgresql/data
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Containerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    image: localhost/vulkan-rag-frontend:dev
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+    - ./nginx.host.conf:/etc/nginx/conf.d/default.conf:ro
+  import:
+    command: []
+    depends_on:
+      backend:
+        condition: service_healthy
+    entrypoint:
+    - vulkan-rag
+    - ingest
+    - /data/prepared
+    - --refs
+    - /data/ref
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://vulkan:${POSTGRES_PASSWORD}@127.0.0.1:55434/vulkan
+    image: localhost/vulkan-rag-backend:dev
+    network_mode: host
+    profiles:
+    - tools
+    volumes:
+    - ../data/prepared:/data/prepared:ro
+    - ../ref:/data/ref:ro
+volumes:
+  postgres-data: null

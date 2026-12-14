@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$project_root"
+export UV_TOOL_DIR="$project_root/.cache/uv-tools"
+exec uv --cache-dir "$project_root/.cache/uv" tool run --from podman-compose==1.6.0 podman-compose "$@"

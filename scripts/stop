@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$project_root"
+
+if [ -f .cache/runtime-network ]; then
+    network_mode=$(cat .cache/runtime-network)
+else
+    network_mode=${VULKAN_RAG_NETWORK:-auto}
+fi
+case "$network_mode" in
+    auto)
+        if [ -c /dev/net/tun ] && (exec 3<> /dev/net/tun) 2>/dev/null; then
+            network_mode=isolated
+        else
+            network_mode=host
+        fi
+        ;;
+    host|isolated) ;;
+    *) echo 'VULKAN_RAG_NETWORK 必须是 auto、host 或 isolated。' >&2; exit 1 ;;
+esac
+if [ "$network_mode" = host ]; then
+    compose_file=deploy/compose.host.yaml
+else
+    compose_file=compose.yaml
+fi
+./scripts/compose -p vulkan-rag --env-file .env -f "$compose_file" --profile tools down
+if [ -f .cache/runtime-network ]; then
+    # Clear the selection only after shutdown succeeds; keep all application data.
+    unlink .cache/runtime-network
+fi
+echo '已关闭。数据库卷、会话、索引和向量缓存均已保留。'

@@ -1,0 +1,64 @@
+name: vulkan-rag
+services:
+  db:
+    image: docker.io/pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: vulkan
+      POSTGRES_USER: vulkan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U vulkan -d vulkan']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    image: localhost/vulkan-rag-backend:dev
+    build:
+      context: .
+      dockerfile: backend/Containerfile
+    env_file: ${APP_ENV_FILE:-.env}
+    environment:
+      DATABASE_URL: postgresql+psycopg://vulkan:${POSTGRES_PASSWORD}@db:5432/vulkan
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  frontend:
+    image: localhost/vulkan-rag-frontend:dev
+    build:
+      context: .
+      dockerfile: frontend/Containerfile
+    ports:
+      - 127.0.0.1:${APP_PORT:-8080}:8080
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  import:
+    image: localhost/vulkan-rag-backend:dev
+    profiles: [tools]
+    env_file: ${APP_ENV_FILE:-.env}
+    environment:
+      DATABASE_URL: postgresql+psycopg://vulkan:${POSTGRES_PASSWORD}@db:5432/vulkan
+    volumes:
+      - ./data/prepared:/data/prepared:ro
+      - ./ref:/data/ref:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    entrypoint: [vulkan-rag, ingest, /data/prepared, --refs, /data/ref]
+    command: []
+
+volumes:
+  postgres-data:
